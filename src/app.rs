@@ -33,10 +33,20 @@ impl Tab {
 pub enum AppView {
     Normal,
     ShareDetail,
-    ShareForm { mode: ShareFormMode },
-    UserForm { mode: UserFormMode },
-    UserSystemCheck { username: String, password: String },
-    GlobalEdit { key: String, value: String },
+    ShareForm {
+        mode: ShareFormMode,
+    },
+    UserForm {
+        mode: UserFormMode,
+    },
+    UserSystemCheck {
+        username: String,
+        password: String,
+    },
+    GlobalEdit {
+        key: String,
+        value: String,
+    },
     Confirm {
         message: String,
         action: ConfirmAction,
@@ -134,7 +144,11 @@ impl App {
             .iter()
             .find(|s| s.name == "global")
             .map(|s| {
-                let mut params: Vec<_> = s.params.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+                let mut params: Vec<_> = s
+                    .params
+                    .iter()
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect();
                 params.sort_by(|a, b| a.0.cmp(&b.0));
                 params
             })
@@ -158,7 +172,11 @@ impl App {
 
     pub fn open_share_detail(&mut self) {
         if let Some(share) = self.shares.get(self.selected_share_idx) {
-            let mut params: Vec<_> = share.params.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+            let mut params: Vec<_> = share
+                .params
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect();
             params.sort_by(|a, b| a.0.cmp(&b.0));
             self.share_detail_params = params;
             self.view = AppView::ShareDetail;
@@ -175,36 +193,71 @@ impl App {
                 cursors.push(0);
                 fields.push(("path".to_string(), "".to_string(), FormFieldType::Text));
                 cursors.push(0);
-                fields.push(("read only".to_string(), "no".to_string(), FormFieldType::Toggle));
+                fields.push((
+                    "read only".to_string(),
+                    "no".to_string(),
+                    FormFieldType::Toggle,
+                ));
                 cursors.push(0);
-                fields.push(("browseable".to_string(), "yes".to_string(), FormFieldType::Toggle));
+                fields.push((
+                    "browseable".to_string(),
+                    "yes".to_string(),
+                    FormFieldType::Toggle,
+                ));
                 cursors.push(0);
-                fields.push(("guest ok".to_string(), "no".to_string(), FormFieldType::Toggle));
+                fields.push((
+                    "guest ok".to_string(),
+                    "no".to_string(),
+                    FormFieldType::Toggle,
+                ));
                 cursors.push(0);
-                fields.push(("writable".to_string(), "yes".to_string(), FormFieldType::Toggle));
+                fields.push((
+                    "writable".to_string(),
+                    "yes".to_string(),
+                    FormFieldType::Toggle,
+                ));
                 cursors.push(0);
-                fields.push(("create mask".to_string(), "0644".to_string(), FormFieldType::Text));
+                fields.push((
+                    "create mask".to_string(),
+                    "0644".to_string(),
+                    FormFieldType::Text,
+                ));
                 cursors.push(4);
-                fields.push(("directory mask".to_string(), "0755".to_string(), FormFieldType::Text));
+                fields.push((
+                    "directory mask".to_string(),
+                    "0755".to_string(),
+                    FormFieldType::Text,
+                ));
                 cursors.push(4);
                 fields.push(("comment".to_string(), "".to_string(), FormFieldType::Text));
                 cursors.push(0);
             }
             ShareFormMode::Edit { share_name } => {
                 if let Some(share) = self.shares.iter().find(|s| &s.name == share_name) {
-                    fields.push(("name".to_string(), share_name.clone(), FormFieldType::ReadOnly));
+                    fields.push((
+                        "name".to_string(),
+                        share_name.clone(),
+                        FormFieldType::ReadOnly,
+                    ));
                     cursors.push(0);
                     let path = share.params.get("path").cloned().unwrap_or_default();
                     fields.push(("path".to_string(), path.clone(), FormFieldType::Text));
                     cursors.push(path.len());
                     let defaults = [
-                        "read only", "browseable", "guest ok", "writable",
-                        "create mask", "directory mask", "comment",
+                        "read only",
+                        "browseable",
+                        "guest ok",
+                        "writable",
+                        "create mask",
+                        "directory mask",
+                        "comment",
                     ];
                     for k in defaults {
                         let val = share.params.get(k).cloned().unwrap_or_default();
                         let field_type = match k {
-                            "read only" | "browseable" | "guest ok" | "writable" => FormFieldType::Toggle,
+                            "read only" | "browseable" | "guest ok" | "writable" => {
+                                FormFieldType::Toggle
+                            }
                             _ => FormFieldType::Text,
                         };
                         fields.push((k.to_string(), val, field_type));
@@ -225,13 +278,23 @@ impl App {
 
     pub fn save_share_form(&mut self) -> Result<()> {
         let (name, path) = {
-            let name = self.form_fields.first().map(|(_, v, _)| v.clone()).unwrap_or_default();
-            let path = self.form_fields.get(1).map(|(_, v, _)| v.clone()).unwrap_or_default();
+            let name = self
+                .form_fields
+                .first()
+                .map(|(_, v, _)| v.clone())
+                .unwrap_or_default();
+            let path = self
+                .form_fields
+                .get(1)
+                .map(|(_, v, _)| v.clone())
+                .unwrap_or_default();
             (name, path)
         };
 
         match &self.view {
-            AppView::ShareForm { mode: ShareFormMode::Create } => {
+            AppView::ShareForm {
+                mode: ShareFormMode::Create,
+            } => {
                 if name.is_empty() || path.is_empty() {
                     self.view = AppView::Error("Share name and path are required".to_string());
                     return Ok(());
@@ -247,7 +310,9 @@ impl App {
                 }
                 self.status_message = Some(format!("Share '{}' created", name));
             }
-            AppView::ShareForm { mode: ShareFormMode::Edit { share_name } } => {
+            AppView::ShareForm {
+                mode: ShareFormMode::Edit { share_name },
+            } => {
                 let current_name = share_name.clone();
                 for (key, value, ftype) in self.form_fields.iter().skip(1) {
                     if matches!(ftype, FormFieldType::Submit | FormFieldType::ReadOnly) {
@@ -272,16 +337,36 @@ impl App {
             UserFormMode::Add => {
                 self.form_fields = vec![
                     ("username".to_string(), "".to_string(), FormFieldType::Text),
-                    ("password".to_string(), "".to_string(), FormFieldType::Password),
-                    ("confirm".to_string(), "".to_string(), FormFieldType::Password),
+                    (
+                        "password".to_string(),
+                        "".to_string(),
+                        FormFieldType::Password,
+                    ),
+                    (
+                        "confirm".to_string(),
+                        "".to_string(),
+                        FormFieldType::Password,
+                    ),
                     ("".to_string(), "".to_string(), FormFieldType::Submit),
                 ];
             }
             UserFormMode::SetPassword { username } => {
                 self.form_fields = vec![
-                    ("username".to_string(), username.clone(), FormFieldType::ReadOnly),
-                    ("password".to_string(), "".to_string(), FormFieldType::Password),
-                    ("confirm".to_string(), "".to_string(), FormFieldType::Password),
+                    (
+                        "username".to_string(),
+                        username.clone(),
+                        FormFieldType::ReadOnly,
+                    ),
+                    (
+                        "password".to_string(),
+                        "".to_string(),
+                        FormFieldType::Password,
+                    ),
+                    (
+                        "confirm".to_string(),
+                        "".to_string(),
+                        FormFieldType::Password,
+                    ),
                     ("".to_string(), "".to_string(), FormFieldType::Submit),
                 ];
             }
@@ -292,11 +377,23 @@ impl App {
     }
 
     pub fn save_user_form(&mut self) -> Result<()> {
-        let username = self.form_fields.first().map(|(_, v, _)| v.clone()).unwrap_or_default();
-        let password = self.form_fields.iter().find(|(k, _, _)| k == "password")
-            .map(|(_, v, _)| v.clone()).unwrap_or_default();
-        let confirm = self.form_fields.iter().find(|(k, _, _)| k == "confirm")
-            .map(|(_, v, _)| v.clone()).unwrap_or_default();
+        let username = self
+            .form_fields
+            .first()
+            .map(|(_, v, _)| v.clone())
+            .unwrap_or_default();
+        let password = self
+            .form_fields
+            .iter()
+            .find(|(k, _, _)| k == "password")
+            .map(|(_, v, _)| v.clone())
+            .unwrap_or_default();
+        let confirm = self
+            .form_fields
+            .iter()
+            .find(|(k, _, _)| k == "confirm")
+            .map(|(_, v, _)| v.clone())
+            .unwrap_or_default();
 
         if password != confirm {
             self.view = AppView::Error("Passwords do not match".to_string());
@@ -308,7 +405,9 @@ impl App {
         }
 
         match &self.view {
-            AppView::UserForm { mode: UserFormMode::Add } => {
+            AppView::UserForm {
+                mode: UserFormMode::Add,
+            } => {
                 if username.is_empty() {
                     self.view = AppView::Error("Username is required".to_string());
                     return Ok(());
@@ -320,7 +419,9 @@ impl App {
                 PdbEdit::add_user_with_password(&username, &password)?;
                 self.status_message = Some(format!("User '{}' added to Samba", username));
             }
-            AppView::UserForm { mode: UserFormMode::SetPassword { .. } } => {
+            AppView::UserForm {
+                mode: UserFormMode::SetPassword { .. },
+            } => {
                 if username.is_empty() {
                     self.view = AppView::Error("Username is required".to_string());
                     return Ok(());
@@ -351,7 +452,10 @@ impl App {
                 self.view = AppView::Error(e.to_string());
                 return;
             }
-            self.status_message = Some(format!("System user '{}' created and added to Samba", username));
+            self.status_message = Some(format!(
+                "System user '{}' created and added to Samba",
+                username
+            ));
         } else {
             if let Err(e) = PdbEdit::add_user_with_password(&username, &password) {
                 self.view = AppView::Error(e.to_string());
@@ -423,7 +527,11 @@ impl App {
     }
 
     pub fn handle_input(&mut self, key: KeyEvent) {
-        if key.modifiers.contains(crossterm::event::KeyModifiers::CONTROL) && key.code == crossterm::event::KeyCode::Char('c') {
+        if key
+            .modifiers
+            .contains(crossterm::event::KeyModifiers::CONTROL)
+            && key.code == crossterm::event::KeyCode::Char('c')
+        {
             return;
         }
 
@@ -472,32 +580,31 @@ impl App {
             KeyCode::Up => match self.active_tab {
                 Tab::Shares => self.selected_share_idx = self.selected_share_idx.saturating_sub(1),
                 Tab::Users => self.selected_user_idx = self.selected_user_idx.saturating_sub(1),
-                Tab::Global => self.selected_global_idx = self.selected_global_idx.saturating_sub(1),
+                Tab::Global => {
+                    self.selected_global_idx = self.selected_global_idx.saturating_sub(1)
+                }
             },
             KeyCode::Down => match self.active_tab {
                 Tab::Shares => {
                     if !self.shares.is_empty() {
-                        self.selected_share_idx = (self.selected_share_idx + 1)
-                            .min(self.shares.len() - 1);
+                        self.selected_share_idx =
+                            (self.selected_share_idx + 1).min(self.shares.len() - 1);
                     }
                 }
                 Tab::Users => {
                     if !self.users.is_empty() {
-                        self.selected_user_idx = (self.selected_user_idx + 1)
-                            .min(self.users.len() - 1);
+                        self.selected_user_idx =
+                            (self.selected_user_idx + 1).min(self.users.len() - 1);
                     }
                 }
                 Tab::Global => {
                     if !self.global_params.is_empty() {
-                        self.selected_global_idx = (self.selected_global_idx + 1)
-                            .min(self.global_params.len() - 1);
+                        self.selected_global_idx =
+                            (self.selected_global_idx + 1).min(self.global_params.len() - 1);
                     }
                 }
             },
-            KeyCode::Enter => match self.active_tab {
-                Tab::Shares => self.open_share_detail(),
-                _ => {}
-            },
+            KeyCode::Enter => if self.active_tab == Tab::Shares { self.open_share_detail() },
             KeyCode::Char('c') if self.active_tab == Tab::Shares => {
                 self.open_share_form(ShareFormMode::Create);
             }
@@ -568,11 +675,10 @@ impl App {
                             if let Err(e) = self.save_share_form() {
                                 self.view = AppView::Error(e.to_string());
                             }
-                        } else if matches!(&self.view, AppView::UserForm { .. }) {
-                            if let Err(e) = self.save_user_form() {
+                        } else if matches!(&self.view, AppView::UserForm { .. })
+                            && let Err(e) = self.save_user_form() {
                                 self.view = AppView::Error(e.to_string());
                             }
-                        }
                     }
                     FormFieldType::Toggle => {
                         let (_, value, _) = &mut self.form_fields[self.form_selected_row];
@@ -597,9 +703,13 @@ impl App {
                 self.form_selected_row = self.form_selected_row.saturating_sub(1);
             }
             KeyCode::Char(c) => {
-                if let Some((_, value, ftype)) = self.form_fields.get_mut(self.form_selected_row) {
-                    if matches!(ftype, FormFieldType::Text | FormFieldType::Password) {
-                        let cursor = self.form_cursor_positions.get(self.form_selected_row).copied().unwrap_or(0);
+                if let Some((_, value, ftype)) = self.form_fields.get_mut(self.form_selected_row)
+                    && matches!(ftype, FormFieldType::Text | FormFieldType::Password) {
+                        let cursor = self
+                            .form_cursor_positions
+                            .get(self.form_selected_row)
+                            .copied()
+                            .unwrap_or(0);
                         let chars: Vec<char> = value.chars().collect();
                         let mut new_chars = chars[..cursor.min(chars.len())].to_vec();
                         new_chars.push(c);
@@ -607,27 +717,32 @@ impl App {
                             new_chars.extend_from_slice(&chars[cursor..]);
                         }
                         *value = new_chars.iter().collect();
-                        if let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row) {
+                        if let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row)
+                        {
                             *cp = cursor + 1;
                         }
                     }
-                }
             }
             KeyCode::Backspace => {
-                if let Some((_, value, ftype)) = self.form_fields.get_mut(self.form_selected_row) {
-                    if matches!(ftype, FormFieldType::Text | FormFieldType::Password) {
-                        let cursor = self.form_cursor_positions.get(self.form_selected_row).copied().unwrap_or(0);
+                if let Some((_, value, ftype)) = self.form_fields.get_mut(self.form_selected_row)
+                    && matches!(ftype, FormFieldType::Text | FormFieldType::Password) {
+                        let cursor = self
+                            .form_cursor_positions
+                            .get(self.form_selected_row)
+                            .copied()
+                            .unwrap_or(0);
                         if cursor > 0 {
                             let chars: Vec<char> = value.chars().collect();
                             let mut new_chars: Vec<char> = chars[..cursor - 1].to_vec();
                             new_chars.extend_from_slice(&chars[cursor..]);
                             *value = new_chars.iter().collect();
-                            if let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row) {
+                            if let Some(cp) =
+                                self.form_cursor_positions.get_mut(self.form_selected_row)
+                            {
                                 *cp = cursor - 1;
                             }
                         }
                     }
-                }
             }
             KeyCode::Left => {
                 if let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row) {
@@ -635,13 +750,11 @@ impl App {
                 }
             }
             KeyCode::Right => {
-                if let Some((_, value, ftype)) = self.form_fields.get(self.form_selected_row) {
-                    if let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row) {
-                        if matches!(ftype, FormFieldType::Text | FormFieldType::Password) {
+                if let Some((_, value, ftype)) = self.form_fields.get(self.form_selected_row)
+                    && let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row)
+                        && matches!(ftype, FormFieldType::Text | FormFieldType::Password) {
                             *cp = (*cp + 1).min(value.chars().count());
                         }
-                    }
-                }
             }
             KeyCode::Home => {
                 if let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row) {
@@ -649,13 +762,11 @@ impl App {
                 }
             }
             KeyCode::End => {
-                if let Some((_, value, ftype)) = self.form_fields.get(self.form_selected_row) {
-                    if let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row) {
-                        if matches!(ftype, FormFieldType::Text | FormFieldType::Password) {
+                if let Some((_, value, ftype)) = self.form_fields.get(self.form_selected_row)
+                    && let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row)
+                        && matches!(ftype, FormFieldType::Text | FormFieldType::Password) {
                             *cp = value.chars().count();
                         }
-                    }
-                }
             }
             _ => {}
         }
@@ -729,14 +840,15 @@ impl App {
 
     pub fn status_bar(&self) -> String {
         match &self.view {
-            AppView::Normal => format!(
-                "q:quit Tab:switch ↕:nav {}",
-                self.active_tab.key_hints()
-            ),
+            AppView::Normal => format!("q:quit Tab:switch ↕:nav {}", self.active_tab.key_hints()),
             AppView::ShareDetail => "q/Esc:back e:edit d:delete".to_string(),
             AppView::ShareForm { mode } => match mode {
-                ShareFormMode::Create => "↕/Tab:nav Enter:move/toggle/submit Esc:cancel".to_string(),
-                ShareFormMode::Edit { .. } => "↕/Tab:nav Enter:move/toggle/submit Esc:cancel".to_string(),
+                ShareFormMode::Create => {
+                    "↕/Tab:nav Enter:move/toggle/submit Esc:cancel".to_string()
+                }
+                ShareFormMode::Edit { .. } => {
+                    "↕/Tab:nav Enter:move/toggle/submit Esc:cancel".to_string()
+                }
             },
             AppView::UserForm { mode } => match mode {
                 UserFormMode::Add => "Enter:submit Esc:cancel".to_string(),
@@ -754,7 +866,5 @@ impl App {
 }
 
 fn is_root() -> bool {
-    unsafe {
-        libc::getuid() == 0
-    }
+    unsafe { libc::getuid() == 0 }
 }

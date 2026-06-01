@@ -11,8 +11,18 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
 }
 
 fn render_user_table(f: &mut Frame, app: &App, area: Rect) {
-    let header = Row::new(vec!["Username", "UID", "Home Directory", "Shell", "Full Name"])
-        .style(Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD));
+    let header = Row::new(vec![
+        "Username",
+        "UID",
+        "Home Directory",
+        "Shell",
+        "Full Name",
+    ])
+    .style(
+        Style::default()
+            .fg(Color::Cyan)
+            .add_modifier(Modifier::BOLD),
+    );
 
     let rows: Vec<Row> = app
         .users
@@ -28,7 +38,11 @@ fn render_user_table(f: &mut Frame, app: &App, area: Rect) {
                 Style::default()
             };
 
-            let prefix = if i == app.selected_user_idx { "▸ " } else { "  " };
+            let prefix = if i == app.selected_user_idx {
+                "▸ "
+            } else {
+                "  "
+            };
 
             Row::new(vec![
                 format!("{}{}", prefix, user.username),
@@ -71,10 +85,12 @@ fn render_user_table(f: &mut Frame, app: &App, area: Rect) {
 pub fn render_form(f: &mut Frame, app: &App, area: Rect) {
     let form_width: u16 = 48;
     let form_title = match &app.view {
-        AppView::UserForm { mode: UserFormMode::Add } => " Add User ",
-        AppView::UserForm { mode: UserFormMode::SetPassword { username } } => {
-            &format!(" Set Password: {} ", username)[..]
-        }
+        AppView::UserForm {
+            mode: UserFormMode::Add,
+        } => " Add User ",
+        AppView::UserForm {
+            mode: UserFormMode::SetPassword { username },
+        } => &format!(" Set Password: {} ", username)[..],
         _ => return,
     };
 
@@ -104,16 +120,16 @@ pub fn render_form(f: &mut Frame, app: &App, area: Rect) {
             }
             FormFieldType::ReadOnly => {
                 let key_style = Style::default().fg(Color::Gray);
-                lines.push(Line::from(vec![
-                    Span::styled(
-                        format!("   {}", value),
-                        key_style,
-                    ),
-                ]));
+                lines.push(Line::from(vec![Span::styled(
+                    format!("   {}", value),
+                    key_style,
+                )]));
             }
             FormFieldType::Text => {
                 let key_style = if is_selected {
-                    Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD)
+                    Style::default()
+                        .fg(Color::Yellow)
+                        .add_modifier(Modifier::BOLD)
                 } else {
                     Style::default().fg(Color::Cyan)
                 };
@@ -129,24 +145,21 @@ pub fn render_form(f: &mut Frame, app: &App, area: Rect) {
                     let after: String = chars[cursor_pos.min(chars.len())..].iter().collect();
                     let display_value = format!("{}█{}", before, after);
                     lines.push(Line::from(vec![
-                        Span::styled(
-                            format!("   {:<15} ", key),
-                            key_style,
-                        ),
+                        Span::styled(format!("   {:<15} ", key), key_style),
                         Span::styled(display_value, value_style),
                     ]));
                 } else {
-                    lines.push(Line::from(vec![
-                        Span::styled(
-                            format!("   {:<15} {}", key, value),
-                            key_style,
-                        ),
-                    ]));
+                    lines.push(Line::from(vec![Span::styled(
+                        format!("   {:<15} {}", key, value),
+                        key_style,
+                    )]));
                 }
             }
             FormFieldType::Password => {
                 let key_style = if is_selected {
-                    Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD)
+                    Style::default()
+                        .fg(Color::Yellow)
+                        .add_modifier(Modifier::BOLD)
                 } else {
                     Style::default().fg(Color::Cyan)
                 };
@@ -159,19 +172,14 @@ pub fn render_form(f: &mut Frame, app: &App, area: Rect) {
                 if is_selected {
                     let display_value = format!("{}█", masked);
                     lines.push(Line::from(vec![
-                        Span::styled(
-                            format!("   {:<15} ", key),
-                            key_style,
-                        ),
+                        Span::styled(format!("   {:<15} ", key), key_style),
                         Span::styled(display_value, value_style),
                     ]));
                 } else {
-                    lines.push(Line::from(vec![
-                        Span::styled(
-                            format!("   {:<15} {}", key, masked),
-                            key_style,
-                        ),
-                    ]));
+                    lines.push(Line::from(vec![Span::styled(
+                        format!("   {:<15} {}", key, masked),
+                        key_style,
+                    )]));
                 }
             }
             _ => {}
@@ -180,13 +188,12 @@ pub fn render_form(f: &mut Frame, app: &App, area: Rect) {
 
     lines.push(Line::from(Span::raw("")));
 
-    let form = Paragraph::new(lines)
-        .block(
-            Block::default()
-                .title(form_title)
-                .borders(Borders::ALL)
-                .style(Style::default().fg(Color::Yellow)),
-        );
+    let form = Paragraph::new(lines).block(
+        Block::default()
+            .title(form_title)
+            .borders(Borders::ALL)
+            .style(Style::default().fg(Color::Yellow)),
+    );
 
     let width = form_width;
     let height = app.form_fields.len() as u16 + 4;

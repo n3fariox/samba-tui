@@ -135,11 +135,10 @@ fn parse_shares_ini(input: &str) -> Result<Vec<Share>> {
                 let name = name.trim().to_string();
                 shares.push((name, HashMap::new()));
             }
-        } else if let Some((key, value)) = trimmed.split_once('=') {
-            if let Some((_, params)) = shares.last_mut() {
+        } else if let Some((key, value)) = trimmed.split_once('=')
+            && let Some((_, params)) = shares.last_mut() {
                 params.insert(key.trim().to_lowercase(), value.trim().to_string());
             }
-        }
     }
 
     let result = shares

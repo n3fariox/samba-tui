@@ -64,7 +64,11 @@ fn render_header(f: &mut Frame, app: &App, area: Rect) {
         Block::default()
             .title(title)
             .borders(Borders::ALL)
-            .style(Style::default().fg(if app.is_root { Color::Cyan } else { Color::Yellow })),
+            .style(Style::default().fg(if app.is_root {
+                Color::Cyan
+            } else {
+                Color::Yellow
+            })),
     );
 
     f.render_widget(header, area);
@@ -72,11 +76,13 @@ fn render_header(f: &mut Frame, app: &App, area: Rect) {
 
 fn render_content(f: &mut Frame, app: &App, area: Rect) {
     match &app.view {
-        AppView::Normal | AppView::ShareDetail | AppView::Loading | AppView::Error(_) => match app.active_tab {
-            Tab::Shares => shares::render(f, app, area),
-            Tab::Users => users::render(f, app, area),
-            Tab::Global => global::render(f, app, area),
-        },
+        AppView::Normal | AppView::ShareDetail | AppView::Loading | AppView::Error(_) => {
+            match app.active_tab {
+                Tab::Shares => shares::render(f, app, area),
+                Tab::Users => users::render(f, app, area),
+                Tab::Global => global::render(f, app, area),
+            }
+        }
         AppView::ShareForm { .. } => shares::render_form(f, app, area),
         AppView::UserForm { .. } => users::render_form(f, app, area),
         AppView::GlobalEdit { .. } => global::render_edit(f, app, area),
@@ -91,9 +97,7 @@ fn render_content(f: &mut Frame, app: &App, area: Rect) {
 fn render_status_bar(f: &mut Frame, app: &App, area: Rect) {
     let status = Paragraph::new(Span::styled(
         format!(" {} ", app.status_bar()),
-        Style::default()
-            .fg(Color::White)
-            .bg(Color::DarkGray),
+        Style::default().fg(Color::White).bg(Color::DarkGray),
     ))
     .block(
         Block::default()
@@ -123,13 +127,12 @@ fn render_confirm_dialog(f: &mut Frame, app: &App, area: Rect) {
         Line::from(Span::raw("")),
     ];
 
-    let dialog = Paragraph::new(lines)
-        .block(
-            Block::default()
-                .title(" Confirm ")
-                .borders(Borders::ALL)
-                .style(Style::default().fg(Color::Yellow)),
-        );
+    let dialog = Paragraph::new(lines).block(
+        Block::default()
+            .title(" Confirm ")
+            .borders(Borders::ALL)
+            .style(Style::default().fg(Color::Yellow)),
+    );
 
     let width = 50;
     let height = 7;
@@ -145,7 +148,10 @@ fn render_error_dialog(f: &mut Frame, app: &App, area: Rect) {
 
     let lines = vec![
         Line::from(Span::raw("")),
-        Line::from(Span::styled("Error", Style::default().fg(Color::Red).add_modifier(Modifier::BOLD))),
+        Line::from(Span::styled(
+            "Error",
+            Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+        )),
         Line::from(Span::raw("")),
         Line::from(Span::raw(&message)),
         Line::from(Span::raw("")),
@@ -156,13 +162,12 @@ fn render_error_dialog(f: &mut Frame, app: &App, area: Rect) {
     let width = 60;
     let height = lines.len() as u16 + 2;
 
-    let dialog = Paragraph::new(lines)
-        .block(
-            Block::default()
-                .title(" Error ")
-                .borders(Borders::ALL)
-                .style(Style::default().fg(Color::Red)),
-        );
+    let dialog = Paragraph::new(lines).block(
+        Block::default()
+            .title(" Error ")
+            .borders(Borders::ALL)
+            .style(Style::default().fg(Color::Red)),
+    );
 
     let dialog_area = centered_rect(width, height, area);
     f.render_widget(dialog, dialog_area);
@@ -178,12 +183,22 @@ fn render_user_system_check(f: &mut Frame, app: &App, area: Rect) {
         Line::from(Span::raw("")),
         Line::from(vec![
             Span::styled("System user '", Style::default().fg(Color::White)),
-            Span::styled(&username, Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                &username,
+                Style::default()
+                    .fg(Color::Yellow)
+                    .add_modifier(Modifier::BOLD),
+            ),
             Span::styled("' does not exist", Style::default().fg(Color::White)),
         ]),
         Line::from(Span::raw("")),
         Line::from(vec![
-            Span::styled("Create system user", Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                "Create system user",
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(Modifier::BOLD),
+            ),
             Span::styled(" with shell=", Style::default().fg(Color::White)),
             Span::styled("/usr/sbin/nologin", Style::default().fg(Color::Gray)),
         ]),
@@ -202,13 +217,12 @@ fn render_user_system_check(f: &mut Frame, app: &App, area: Rect) {
     let width = 55;
     let height = lines.len() as u16 + 2;
 
-    let dialog = Paragraph::new(lines)
-        .block(
-            Block::default()
-                .title(" Create System User ")
-                .borders(Borders::ALL)
-                .style(Style::default().fg(Color::Cyan)),
-        );
+    let dialog = Paragraph::new(lines).block(
+        Block::default()
+            .title(" Create System User ")
+            .borders(Borders::ALL)
+            .style(Style::default().fg(Color::Cyan)),
+    );
 
     let dialog_area = centered_rect(width, height, area);
     f.render_widget(dialog, dialog_area);

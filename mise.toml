@@ -1,3 +1,28 @@
 [tools]
-claude-code = "latest"
 rust = "stable"
+rust-analyzer = "latest"
+
+[tasks.check]
+depends = ["fmt", "lint", "test"]
+description = "Run all CI checks"
+run = "echo 'all checks passed'"
+
+[tasks.fmt]
+description = "Check formatting"
+run = "cargo fmt --all --check"
+
+[tasks.lint]
+description = "Run clippy lints"
+run = "cargo clippy --all-targets -- -D warnings"
+
+[tasks.test]
+description = "Run tests"
+run = "cargo test"
+
+[tasks.build-release]
+description = "Build release binary"
+run = "cargo build --release"
+
+[tasks.fix]
+description = "Auto-fix formatting and clippy issues"
+run = "cargo fmt --all && cargo clippy --all-targets --fix --allow-dirty --allow-staged"

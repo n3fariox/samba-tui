@@ -11,8 +11,11 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
 }
 
 fn render_global_table(f: &mut Frame, app: &App, area: Rect) {
-    let header = Row::new(vec!["Parameter", "Value"])
-        .style(Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD));
+    let header = Row::new(vec!["Parameter", "Value"]).style(
+        Style::default()
+            .fg(Color::Cyan)
+            .add_modifier(Modifier::BOLD),
+    );
 
     let rows: Vec<Row> = app
         .global_params
@@ -28,36 +31,30 @@ fn render_global_table(f: &mut Frame, app: &App, area: Rect) {
                 Style::default()
             };
 
-            let prefix = if i == app.selected_global_idx { "▸ " } else { "  " };
+            let prefix = if i == app.selected_global_idx {
+                "▸ "
+            } else {
+                "  "
+            };
 
-            Row::new(vec![
-                format!("{}{}", prefix, key),
-                value.clone(),
-            ])
-            .style(style)
+            Row::new(vec![format!("{}{}", prefix, key), value.clone()]).style(style)
         })
         .collect();
 
-    let table = Table::new(
-        rows,
-        [
-            Constraint::Length(30),
-            Constraint::Min(30),
-        ],
-    )
-    .header(header)
-    .block(
-        Block::default()
-            .title(" Global Settings ")
-            .borders(Borders::ALL)
-            .style(Style::default().fg(Color::Cyan)),
-    )
-    .row_highlight_style(
-        Style::default()
-            .fg(Color::White)
-            .bg(Color::Blue)
-            .add_modifier(Modifier::BOLD),
-    );
+    let table = Table::new(rows, [Constraint::Length(30), Constraint::Min(30)])
+        .header(header)
+        .block(
+            Block::default()
+                .title(" Global Settings ")
+                .borders(Borders::ALL)
+                .style(Style::default().fg(Color::Cyan)),
+        )
+        .row_highlight_style(
+            Style::default()
+                .fg(Color::White)
+                .bg(Color::Blue)
+                .add_modifier(Modifier::BOLD),
+        );
 
     f.render_widget(table, area);
 }
@@ -77,7 +74,12 @@ pub fn render_edit(f: &mut Frame, app: &App, area: Rect) {
     lines.push(Line::from(Span::raw("")));
     lines.push(Line::from(vec![
         Span::styled("Value:       ", Style::default().fg(Color::Cyan)),
-        Span::styled(format!("{}▌", value), Style::default().fg(Color::White).add_modifier(Modifier::BOLD)),
+        Span::styled(
+            format!("{}▌", value),
+            Style::default()
+                .fg(Color::White)
+                .add_modifier(Modifier::BOLD),
+        ),
     ]));
     lines.push(Line::from(Span::raw("")));
     lines.push(Line::from(vec![
@@ -89,13 +91,12 @@ pub fn render_edit(f: &mut Frame, app: &App, area: Rect) {
     ]));
     lines.push(Line::from(Span::raw("")));
 
-    let form = Paragraph::new(lines)
-        .block(
-            Block::default()
-                .title(" Edit Global Param ")
-                .borders(Borders::ALL)
-                .style(Style::default().fg(Color::Yellow)),
-        );
+    let form = Paragraph::new(lines).block(
+        Block::default()
+            .title(" Edit Global Param ")
+            .borders(Borders::ALL)
+            .style(Style::default().fg(Color::Yellow)),
+    );
 
     let width = 55;
     let height = 9;
