@@ -31,6 +31,7 @@ impl NetConf {
         parse_shares_ini(&stdout)
     }
 
+    #[allow(dead_code)]
     pub fn get_param(share: &str, key: &str) -> Result<String> {
         let output = Command::new("net")
             .args(["conf", "getparm", share, key])
@@ -153,6 +154,7 @@ fn parse_shares_ini(input: &str) -> Result<Vec<Share>> {
     Ok(result)
 }
 
+#[allow(dead_code)]
 pub fn validate_config() -> Result<String> {
     let output = Command::new("testparm")
         .args(["-s"])

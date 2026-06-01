@@ -51,6 +51,7 @@ pub enum AppView {
         message: String,
         action: ConfirmAction,
     },
+    #[allow(dead_code)]
     Loading,
     Error(String),
 }
@@ -837,6 +838,7 @@ impl App {
         }
     }
 
+    #[allow(dead_code)]
     pub fn selected_item_count(&self) -> usize {
         match self.active_tab {
             Tab::Shares => self.shares.len(),
