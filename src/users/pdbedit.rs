@@ -22,10 +22,7 @@ impl PdbEdit {
 
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
-            return Err(color_eyre::eyre::eyre!(
-                "pdbedit failed: {}",
-                stderr
-            ));
+            return Err(color_eyre::eyre::eyre!("pdbedit failed: {}", stderr));
         }
 
         let stdout = String::from_utf8_lossy(&output.stdout);
@@ -43,11 +40,13 @@ impl PdbEdit {
             .wrap_err("Failed to run 'smbpasswd -s -a'")?;
 
         if let Some(mut stdin) = child.stdin.take() {
-            stdin.write_all(input.as_bytes())
+            stdin
+                .write_all(input.as_bytes())
                 .wrap_err("Failed to write password to smbpasswd")?;
         }
 
-        let output = child.wait_with_output()
+        let output = child
+            .wait_with_output()
             .wrap_err("Failed to wait for smbpasswd")?;
 
         if !output.status.success() {
@@ -68,10 +67,7 @@ impl PdbEdit {
 
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
-            return Err(color_eyre::eyre::eyre!(
-                "pdbedit delete failed: {}",
-                stderr
-            ));
+            return Err(color_eyre::eyre::eyre!("pdbedit delete failed: {}", stderr));
         }
         Ok(())
     }
@@ -92,10 +88,7 @@ impl PdbEdit {
 
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
-            return Err(color_eyre::eyre::eyre!(
-                "useradd failed: {}",
-                stderr
-            ));
+            return Err(color_eyre::eyre::eyre!("useradd failed: {}", stderr));
         }
         Ok(())
     }
@@ -111,11 +104,13 @@ impl PdbEdit {
             .wrap_err("Failed to run 'smbpasswd -s'")?;
 
         if let Some(mut stdin) = child.stdin.take() {
-            stdin.write_all(input.as_bytes())
+            stdin
+                .write_all(input.as_bytes())
                 .wrap_err("Failed to write password to smbpasswd")?;
         }
 
-        let output = child.wait_with_output()
+        let output = child
+            .wait_with_output()
             .wrap_err("Failed to wait for smbpasswd")?;
 
         if !output.status.success() {

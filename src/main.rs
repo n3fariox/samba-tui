@@ -8,7 +8,11 @@ mod ui;
 mod users;
 
 #[derive(Parser, Debug)]
-#[command(name = "samba-tui", version, about = "A TUI for configuring Samba shares")]
+#[command(
+    name = "samba-tui",
+    version,
+    about = "A TUI for configuring Samba shares"
+)]
 struct Args {}
 
 fn main() -> Result<()> {

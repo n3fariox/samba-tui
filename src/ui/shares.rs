@@ -10,11 +10,7 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
     let has_detail = matches!(app.view, AppView::ShareDetail);
 
     let chunks = if has_detail {
-        Layout::vertical([
-            Constraint::Percentage(40),
-            Constraint::Percentage(60),
-        ])
-        .split(area)
+        Layout::vertical([Constraint::Percentage(40), Constraint::Percentage(60)]).split(area)
     } else {
         Layout::vertical([Constraint::Percentage(100)]).split(area)
     };
@@ -27,8 +23,11 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
 }
 
 fn render_share_table(f: &mut Frame, app: &App, area: Rect) {
-    let header = Row::new(vec!["Name", "Path", "R/O", "Browse", "Guests"])
-        .style(Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD));
+    let header = Row::new(vec!["Name", "Path", "R/O", "Browse", "Guests"]).style(
+        Style::default()
+            .fg(Color::Cyan)
+            .add_modifier(Modifier::BOLD),
+    );
 
     let rows: Vec<Row> = app
         .shares
@@ -60,7 +59,11 @@ fn render_share_table(f: &mut Frame, app: &App, area: Rect) {
                 .map(|v| if v == "yes" { "yes" } else { "no" })
                 .unwrap_or("no");
 
-            let prefix = if i == app.selected_share_idx { "▸ " } else { "  " };
+            let prefix = if i == app.selected_share_idx {
+                "▸ "
+            } else {
+                "  "
+            };
 
             Row::new(vec![
                 format!("{}{}", prefix, share.name),
@@ -112,14 +115,8 @@ fn render_share_detail(f: &mut Frame, app: &App, area: Rect) {
         .iter()
         .map(|(key, value)| {
             Line::from(vec![
-                Span::styled(
-                    format!("  {:<20}", key),
-                    Style::default().fg(Color::Cyan),
-                ),
-                Span::styled(
-                    value,
-                    Style::default().fg(Color::White),
-                ),
+                Span::styled(format!("  {:<20}", key), Style::default().fg(Color::Cyan)),
+                Span::styled(value, Style::default().fg(Color::White)),
             ])
         })
         .collect();
@@ -135,8 +132,17 @@ fn render_share_detail(f: &mut Frame, app: &App, area: Rect) {
 }
 
 pub fn render_form(f: &mut Frame, app: &App, area: Rect) {
-    let is_create = matches!(&app.view, AppView::ShareForm { mode: ShareFormMode::Create });
-    let form_title = if is_create { " New Share " } else { " Edit Share " };
+    let is_create = matches!(
+        &app.view,
+        AppView::ShareForm {
+            mode: ShareFormMode::Create
+        }
+    );
+    let form_title = if is_create {
+        " New Share "
+    } else {
+        " Edit Share "
+    };
 
     let field_count = app.form_fields.len();
     let mut lines: Vec<Line> = Vec::new();
@@ -154,41 +160,39 @@ pub fn render_form(f: &mut Frame, app: &App, area: Rect) {
                         .bg(Color::Green)
                         .add_modifier(Modifier::BOLD)
                 } else {
-                    Style::default()
-                        .fg(Color::Green)
-                        .bg(Color::Reset)
+                    Style::default().fg(Color::Green).bg(Color::Reset)
                 };
                 lines.push(Line::from(Span::styled(
-                    format!("   [ Submit ]"),
+                    "   [ Submit ]".to_string(),
                     btn_style,
                 )));
             }
             FormFieldType::Toggle => {
                 let toggle = if value == "yes" { "✔" } else { "✘" };
                 let key_style = if is_selected {
-                    Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD)
+                    Style::default()
+                        .fg(Color::Yellow)
+                        .add_modifier(Modifier::BOLD)
                 } else {
                     Style::default().fg(Color::Cyan)
                 };
-                lines.push(Line::from(vec![
-                    Span::styled(
-                        format!("   {}  {:<15} [{}]  (Enter to toggle)", cursor, key, toggle),
-                        key_style,
-                    ),
-                ]));
+                lines.push(Line::from(vec![Span::styled(
+                    format!("   {}  {:<15} [{}]  (Enter to toggle)", cursor, key, toggle),
+                    key_style,
+                )]));
             }
             FormFieldType::ReadOnly => {
                 let key_style = Style::default().fg(Color::DarkGray);
-                lines.push(Line::from(vec![
-                    Span::styled(
-                        format!("      {:<15} {}", key, value),
-                        key_style,
-                    ),
-                ]));
+                lines.push(Line::from(vec![Span::styled(
+                    format!("      {:<15} {}", key, value),
+                    key_style,
+                )]));
             }
             FormFieldType::Text => {
                 let key_style = if is_selected {
-                    Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD)
+                    Style::default()
+                        .fg(Color::Yellow)
+                        .add_modifier(Modifier::BOLD)
                 } else {
                     Style::default().fg(Color::Cyan)
                 };
@@ -204,19 +208,14 @@ pub fn render_form(f: &mut Frame, app: &App, area: Rect) {
                     let after: String = chars[cursor_pos.min(chars.len())..].iter().collect();
                     let display_value = format!("{}█{}", before, after);
                     lines.push(Line::from(vec![
-                        Span::styled(
-                            format!("   {}  {:<15} ", cursor, key),
-                            key_style,
-                        ),
+                        Span::styled(format!("   {}  {:<15} ", cursor, key), key_style),
                         Span::styled(display_value, value_style),
                     ]));
                 } else {
-                    lines.push(Line::from(vec![
-                        Span::styled(
-                            format!("      {:<15} {}", key, value),
-                            key_style,
-                        ),
-                    ]));
+                    lines.push(Line::from(vec![Span::styled(
+                        format!("      {:<15} {}", key, value),
+                        key_style,
+                    )]));
                 }
             }
             FormFieldType::Password => {}
@@ -225,13 +224,12 @@ pub fn render_form(f: &mut Frame, app: &App, area: Rect) {
 
     lines.push(Line::from(Span::raw("")));
 
-    let form = Paragraph::new(lines)
-        .block(
-            Block::default()
-                .title(form_title)
-                .borders(Borders::ALL)
-                .style(Style::default().fg(Color::Yellow)),
-        );
+    let form = Paragraph::new(lines).block(
+        Block::default()
+            .title(form_title)
+            .borders(Borders::ALL)
+            .style(Style::default().fg(Color::Yellow)),
+    );
 
     let width = 58;
     let height = (field_count + 4) as u16;

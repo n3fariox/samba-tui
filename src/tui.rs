@@ -4,8 +4,8 @@ use crossterm::execute;
 use crossterm::terminal::{
     EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
 };
-use ratatui::backend::CrosstermBackend;
 use ratatui::Terminal;
+use ratatui::backend::CrosstermBackend;
 use std::io::{self, Stdout};
 
 use crate::app::App;
@@ -43,14 +43,13 @@ impl Tui {
         loop {
             self.terminal.draw(|f| ui(f, &mut app))?;
 
-            if event::poll(std::time::Duration::from_millis(100))? {
-                if let Event::Key(key) = event::read()? {
-                    if key.kind == KeyEventKind::Press {
-                        app.handle_input(key);
-                        if app.should_quit {
-                            break;
-                        }
-                    }
+            if event::poll(std::time::Duration::from_millis(100))?
+                && let Event::Key(key) = event::read()?
+                && key.kind == KeyEventKind::Press
+            {
+                app.handle_input(key);
+                if app.should_quit {
+                    break;
                 }
             }
         }
