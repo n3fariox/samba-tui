@@ -45,12 +45,13 @@ impl Tui {
 
             if event::poll(std::time::Duration::from_millis(100))?
                 && let Event::Key(key) = event::read()?
-                    && key.kind == KeyEventKind::Press {
-                        app.handle_input(key);
-                        if app.should_quit {
-                            break;
-                        }
-                    }
+                && key.kind == KeyEventKind::Press
+            {
+                app.handle_input(key);
+                if app.should_quit {
+                    break;
+                }
+            }
         }
 
         Ok(())

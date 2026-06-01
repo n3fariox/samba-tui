@@ -604,7 +604,11 @@ impl App {
                     }
                 }
             },
-            KeyCode::Enter => if self.active_tab == Tab::Shares { self.open_share_detail() },
+            KeyCode::Enter => {
+                if self.active_tab == Tab::Shares {
+                    self.open_share_detail()
+                }
+            }
             KeyCode::Char('c') if self.active_tab == Tab::Shares => {
                 self.open_share_form(ShareFormMode::Create);
             }
@@ -676,9 +680,10 @@ impl App {
                                 self.view = AppView::Error(e.to_string());
                             }
                         } else if matches!(&self.view, AppView::UserForm { .. })
-                            && let Err(e) = self.save_user_form() {
-                                self.view = AppView::Error(e.to_string());
-                            }
+                            && let Err(e) = self.save_user_form()
+                        {
+                            self.view = AppView::Error(e.to_string());
+                        }
                     }
                     FormFieldType::Toggle => {
                         let (_, value, _) = &mut self.form_fields[self.form_selected_row];
@@ -704,45 +709,45 @@ impl App {
             }
             KeyCode::Char(c) => {
                 if let Some((_, value, ftype)) = self.form_fields.get_mut(self.form_selected_row)
-                    && matches!(ftype, FormFieldType::Text | FormFieldType::Password) {
-                        let cursor = self
-                            .form_cursor_positions
-                            .get(self.form_selected_row)
-                            .copied()
-                            .unwrap_or(0);
-                        let chars: Vec<char> = value.chars().collect();
-                        let mut new_chars = chars[..cursor.min(chars.len())].to_vec();
-                        new_chars.push(c);
-                        if cursor < chars.len() {
-                            new_chars.extend_from_slice(&chars[cursor..]);
-                        }
-                        *value = new_chars.iter().collect();
-                        if let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row)
-                        {
-                            *cp = cursor + 1;
-                        }
+                    && matches!(ftype, FormFieldType::Text | FormFieldType::Password)
+                {
+                    let cursor = self
+                        .form_cursor_positions
+                        .get(self.form_selected_row)
+                        .copied()
+                        .unwrap_or(0);
+                    let chars: Vec<char> = value.chars().collect();
+                    let mut new_chars = chars[..cursor.min(chars.len())].to_vec();
+                    new_chars.push(c);
+                    if cursor < chars.len() {
+                        new_chars.extend_from_slice(&chars[cursor..]);
                     }
+                    *value = new_chars.iter().collect();
+                    if let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row) {
+                        *cp = cursor + 1;
+                    }
+                }
             }
             KeyCode::Backspace => {
                 if let Some((_, value, ftype)) = self.form_fields.get_mut(self.form_selected_row)
-                    && matches!(ftype, FormFieldType::Text | FormFieldType::Password) {
-                        let cursor = self
-                            .form_cursor_positions
-                            .get(self.form_selected_row)
-                            .copied()
-                            .unwrap_or(0);
-                        if cursor > 0 {
-                            let chars: Vec<char> = value.chars().collect();
-                            let mut new_chars: Vec<char> = chars[..cursor - 1].to_vec();
-                            new_chars.extend_from_slice(&chars[cursor..]);
-                            *value = new_chars.iter().collect();
-                            if let Some(cp) =
-                                self.form_cursor_positions.get_mut(self.form_selected_row)
-                            {
-                                *cp = cursor - 1;
-                            }
+                    && matches!(ftype, FormFieldType::Text | FormFieldType::Password)
+                {
+                    let cursor = self
+                        .form_cursor_positions
+                        .get(self.form_selected_row)
+                        .copied()
+                        .unwrap_or(0);
+                    if cursor > 0 {
+                        let chars: Vec<char> = value.chars().collect();
+                        let mut new_chars: Vec<char> = chars[..cursor - 1].to_vec();
+                        new_chars.extend_from_slice(&chars[cursor..]);
+                        *value = new_chars.iter().collect();
+                        if let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row)
+                        {
+                            *cp = cursor - 1;
                         }
                     }
+                }
             }
             KeyCode::Left => {
                 if let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row) {
@@ -752,9 +757,10 @@ impl App {
             KeyCode::Right => {
                 if let Some((_, value, ftype)) = self.form_fields.get(self.form_selected_row)
                     && let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row)
-                        && matches!(ftype, FormFieldType::Text | FormFieldType::Password) {
-                            *cp = (*cp + 1).min(value.chars().count());
-                        }
+                    && matches!(ftype, FormFieldType::Text | FormFieldType::Password)
+                {
+                    *cp = (*cp + 1).min(value.chars().count());
+                }
             }
             KeyCode::Home => {
                 if let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row) {
@@ -764,9 +770,10 @@ impl App {
             KeyCode::End => {
                 if let Some((_, value, ftype)) = self.form_fields.get(self.form_selected_row)
                     && let Some(cp) = self.form_cursor_positions.get_mut(self.form_selected_row)
-                        && matches!(ftype, FormFieldType::Text | FormFieldType::Password) {
-                            *cp = value.chars().count();
-                        }
+                    && matches!(ftype, FormFieldType::Text | FormFieldType::Password)
+                {
+                    *cp = value.chars().count();
+                }
             }
             _ => {}
         }
