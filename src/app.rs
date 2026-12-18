@@ -1,4 +1,4 @@
-use crate::config::{NetConf, Share};
+use crate::config::{NetConf, Share, parse_user_list};
 use crate::users::{PdbEdit, SambaUser};
 use color_eyre::eyre::Result;
 use crossterm::event::KeyEvent;
@@ -22,7 +22,7 @@ impl Tab {
 
     pub fn key_hints(&self) -> &'static str {
         match self {
-            Tab::Shares => "c:create e:edit d:delete ↵:detail",
+            Tab::Shares => "c:create e:edit d:delete u:users ↵:detail",
             Tab::Users => "a:add d:delete p:password",
             Tab::Global => "e:edit",
         }
@@ -35,6 +35,9 @@ pub enum AppView {
     ShareDetail,
     ShareForm {
         mode: ShareFormMode,
+    },
+    ShareUsers {
+        share_name: String,
     },
     UserForm {
         mode: UserFormMode,
@@ -97,6 +100,8 @@ pub struct App {
     pub form_fields: Vec<(String, String, FormFieldType)>,
     pub form_selected_row: usize,
     pub form_cursor_positions: Vec<usize>,
+    pub share_user_choices: Vec<(String, bool)>,
+    pub share_user_selected_row: usize,
     pub status_message: Option<String>,
     pub should_quit: bool,
     pub is_root: bool,
@@ -117,6 +122,8 @@ impl App {
             form_fields: Vec::new(),
             form_selected_row: 0,
             form_cursor_positions: Vec::new(),
+            share_user_choices: Vec::new(),
+            share_user_selected_row: 0,
             status_message: None,
             should_quit: false,
             is_root: is_root(),
@@ -326,6 +333,74 @@ impl App {
                 self.status_message = Some(format!("Share '{}' updated", current_name));
             }
             _ => {}
+        }
+
+        self.load_shares()?;
+        self.view = AppView::Normal;
+        Ok(())
+    }
+
+    pub fn open_share_users(&mut self) {
+        let Some(share) = self.shares.get(self.selected_share_idx) else {
+            return;
+        };
+        let share_name = share.name.clone();
+        let current = share
+            .params
+            .get("valid users")
+            .map(|v| parse_user_list(v))
+            .unwrap_or_default();
+
+        if let Err(e) = self.load_users() {
+            self.view = AppView::Error(e.to_string());
+            return;
+        }
+
+        let mut choices: Vec<(String, bool)> = self
+            .users
+            .iter()
+            .map(|u| (u.username.clone(), current.contains(&u.username)))
+            .collect();
+        // Keep entries that aren't Samba users (e.g. @group) so saving doesn't drop them
+        for entry in current {
+            if !choices.iter().any(|(name, _)| *name == entry) {
+                choices.push((entry, true));
+            }
+        }
+
+        self.share_user_choices = choices;
+        self.share_user_selected_row = 0;
+        self.view = AppView::ShareUsers { share_name };
+    }
+
+    pub fn save_share_users(&mut self) -> Result<()> {
+        let share_name = match &self.view {
+            AppView::ShareUsers { share_name } => share_name.clone(),
+            _ => return Ok(()),
+        };
+        let selected: Vec<&str> = self
+            .share_user_choices
+            .iter()
+            .filter(|(_, checked)| *checked)
+            .map(|(name, _)| name.as_str())
+            .collect();
+
+        if selected.is_empty() {
+            let has_param = self
+                .shares
+                .iter()
+                .any(|s| s.name == share_name && s.params.contains_key("valid users"));
+            if has_param {
+                NetConf::del_param(&share_name, "valid users")?;
+            }
+            self.status_message = Some(format!("Share '{}' is now open to all users", share_name));
+        } else {
+            NetConf::set_param(&share_name, "valid users", &selected.join(" "))?;
+            self.status_message = Some(format!(
+                "Share '{}' users: {}",
+                share_name,
+                selected.join(", ")
+            ));
         }
 
         self.load_shares()?;
@@ -555,6 +630,7 @@ impl App {
             AppView::ShareDetail => self.handle_detail_input(key),
             AppView::ShareForm { .. } => self.handle_form_input(key),
             AppView::UserForm { .. } => self.handle_form_input(key),
+            AppView::ShareUsers { .. } => self.handle_share_users_input(key),
             AppView::GlobalEdit { .. } => self.handle_global_edit_input(key),
             AppView::Confirm { .. } => self.handle_confirm_input(key),
             _ => {}
@@ -610,6 +686,9 @@ impl App {
                     self.open_share_detail()
                 }
             }
+            KeyCode::Char('u') if self.active_tab == Tab::Shares => {
+                self.open_share_users();
+            }
             KeyCode::Char('c') if self.active_tab == Tab::Shares => {
                 self.open_share_form(ShareFormMode::Create);
             }
@@ -657,6 +736,43 @@ impl App {
             KeyCode::Char('d') if !self.shares.is_empty() => {
                 let name = self.shares[self.selected_share_idx].name.clone();
                 self.confirm_delete(ConfirmAction::DeleteShare(name));
+            }
+            KeyCode::Char('u') => self.open_share_users(),
+            _ => {}
+        }
+    }
+
+    fn handle_share_users_input(&mut self, key: KeyEvent) {
+        use crossterm::event::KeyCode;
+
+        // One row per user plus the Submit row
+        let submit_row = self.share_user_choices.len();
+
+        match key.code {
+            KeyCode::Esc => self.view = AppView::Normal,
+            KeyCode::Down | KeyCode::Tab => {
+                self.share_user_selected_row = (self.share_user_selected_row + 1).min(submit_row);
+            }
+            KeyCode::Up | KeyCode::BackTab => {
+                self.share_user_selected_row = self.share_user_selected_row.saturating_sub(1);
+            }
+            KeyCode::Char('s') => {
+                if let Err(e) = self.save_share_users() {
+                    self.view = AppView::Error(e.to_string());
+                }
+            }
+            KeyCode::Enter if self.share_user_selected_row == submit_row => {
+                if let Err(e) = self.save_share_users() {
+                    self.view = AppView::Error(e.to_string());
+                }
+            }
+            KeyCode::Enter | KeyCode::Char(' ') => {
+                if let Some((_, checked)) = self
+                    .share_user_choices
+                    .get_mut(self.share_user_selected_row)
+                {
+                    *checked = !*checked;
+                }
             }
             _ => {}
         }
@@ -850,7 +966,8 @@ impl App {
     pub fn status_bar(&self) -> String {
         match &self.view {
             AppView::Normal => format!("q:quit Tab:switch ↕:nav {}", self.active_tab.key_hints()),
-            AppView::ShareDetail => "q/Esc:back e:edit d:delete".to_string(),
+            AppView::ShareDetail => "q/Esc:back e:edit d:delete u:users".to_string(),
+            AppView::ShareUsers { .. } => "↕:nav Space/Enter:toggle s:save Esc:cancel".to_string(),
             AppView::ShareForm { mode } => match mode {
                 ShareFormMode::Create => {
                     "↕/Tab:nav Enter:move/toggle/submit Esc:cancel".to_string()

@@ -2,7 +2,7 @@ use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Borders, Paragraph, Row, Table};
+use ratatui::widgets::{Block, Borders, Clear, Paragraph, Row, Table};
 
 use crate::app::{App, AppView, FormFieldType, ShareFormMode};
 
@@ -23,7 +23,7 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
 }
 
 fn render_share_table(f: &mut Frame, app: &App, area: Rect) {
-    let header = Row::new(vec!["Name", "Path", "R/O", "Browse", "Guests"]).style(
+    let header = Row::new(vec!["Name", "Path", "R/O", "Browse", "Guests", "Users"]).style(
         Style::default()
             .fg(Color::Cyan)
             .add_modifier(Modifier::BOLD),
@@ -58,6 +58,11 @@ fn render_share_table(f: &mut Frame, app: &App, area: Rect) {
                 .get("guest ok")
                 .map(|v| if v == "yes" { "yes" } else { "no" })
                 .unwrap_or("no");
+            let users = share
+                .params
+                .get("valid users")
+                .map(|v| v.as_str())
+                .unwrap_or("all");
 
             let prefix = if i == app.selected_share_idx {
                 "▸ "
@@ -71,6 +76,7 @@ fn render_share_table(f: &mut Frame, app: &App, area: Rect) {
                 ro.to_string(),
                 browse.to_string(),
                 guest.to_string(),
+                users.to_string(),
             ])
             .style(style)
         })
@@ -84,6 +90,7 @@ fn render_share_table(f: &mut Frame, app: &App, area: Rect) {
             Constraint::Length(6),
             Constraint::Length(8),
             Constraint::Length(8),
+            Constraint::Min(15),
         ],
     )
     .header(header)
@@ -235,6 +242,76 @@ pub fn render_form(f: &mut Frame, app: &App, area: Rect) {
     let height = (field_count + 4) as u16;
     let form_area = centered_rect(width, height, area);
     f.render_widget(form, form_area);
+}
+
+pub fn render_users_picker(f: &mut Frame, app: &App, area: Rect) {
+    let share_name = match &app.view {
+        AppView::ShareUsers { share_name } => share_name,
+        _ => return,
+    };
+
+    let mut lines: Vec<Line> = Vec::new();
+    lines.push(Line::from(Span::raw("")));
+
+    if app.share_user_choices.is_empty() {
+        lines.push(Line::from(Span::styled(
+            "   No Samba users yet (add them on the Users tab)",
+            Style::default().fg(Color::DarkGray),
+        )));
+    }
+
+    for (i, (name, checked)) in app.share_user_choices.iter().enumerate() {
+        let is_selected = i == app.share_user_selected_row;
+        let cursor = if is_selected { "▸" } else { " " };
+        let mark = if *checked { "✔" } else { " " };
+        let style = if is_selected {
+            Style::default()
+                .fg(Color::Yellow)
+                .add_modifier(Modifier::BOLD)
+        } else {
+            Style::default().fg(Color::Cyan)
+        };
+        lines.push(Line::from(Span::styled(
+            format!("   {}  [{}] {}", cursor, mark, name),
+            style,
+        )));
+    }
+
+    let none_checked = !app.share_user_choices.iter().any(|(_, c)| *c);
+    lines.push(Line::from(Span::raw("")));
+    lines.push(Line::from(Span::styled(
+        if none_checked {
+            "   No users selected: everyone can connect"
+        } else {
+            "   Only checked users can connect"
+        },
+        Style::default().fg(Color::DarkGray),
+    )));
+
+    let submit_selected = app.share_user_selected_row == app.share_user_choices.len();
+    let btn_style = if submit_selected {
+        Style::default()
+            .fg(Color::Black)
+            .bg(Color::Green)
+            .add_modifier(Modifier::BOLD)
+    } else {
+        Style::default().fg(Color::Green)
+    };
+    lines.push(Line::from(Span::styled("   [ Submit ]", btn_style)));
+    lines.push(Line::from(Span::raw("")));
+
+    let width = 50;
+    let height = lines.len() as u16 + 2;
+    let picker = Paragraph::new(lines).block(
+        Block::default()
+            .title(format!(" Users: {} ", share_name))
+            .borders(Borders::ALL)
+            .style(Style::default().fg(Color::Yellow)),
+    );
+
+    let picker_area = centered_rect(width, height, area);
+    f.render_widget(Clear, picker_area);
+    f.render_widget(picker, picker_area);
 }
 
 fn centered_rect(width: u16, height: u16, area: Rect) -> Rect {

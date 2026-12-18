@@ -84,6 +84,10 @@ fn render_content(f: &mut Frame, app: &App, area: Rect) {
             }
         }
         AppView::ShareForm { .. } => shares::render_form(f, app, area),
+        AppView::ShareUsers { .. } => {
+            shares::render(f, app, area);
+            shares::render_users_picker(f, app, area);
+        }
         AppView::UserForm { .. } => users::render_form(f, app, area),
         AppView::GlobalEdit { .. } => global::render_edit(f, app, area),
         AppView::Confirm { .. } | AppView::UserSystemCheck { .. } => match app.active_tab {

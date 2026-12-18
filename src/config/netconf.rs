@@ -122,6 +122,15 @@ impl NetConf {
     }
 }
 
+/// Splits a Samba user list parameter (e.g. `valid users`) into its entries.
+pub fn parse_user_list(value: &str) -> Vec<String> {
+    value
+        .split(|c: char| c == ',' || c.is_whitespace())
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string())
+        .collect()
+}
+
 fn parse_shares_ini(input: &str) -> Result<Vec<Share>> {
     let mut shares: Vec<(String, HashMap<String, String>)> = Vec::new();
 
@@ -207,6 +216,15 @@ mod tests {
         assert_eq!(shares[1].path, "/home/%S");
         assert_eq!(shares[2].name, "public");
         assert_eq!(shares[2].params.get("guest ok").unwrap(), "yes");
+    }
+
+    #[test]
+    fn test_parse_user_list() {
+        assert_eq!(
+            parse_user_list("alice, bob  @staff,carol"),
+            vec!["alice", "bob", "@staff", "carol"]
+        );
+        assert!(parse_user_list("  ").is_empty());
     }
 
     #[test]
